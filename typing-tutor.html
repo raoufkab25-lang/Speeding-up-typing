@@ -1,0 +1,611 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدرب الكتابة على الكيبورد</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin: 20px 0;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .typing-area {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .timer-container {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .timer-container h3 {
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .timer-container p {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4CAF50;
+            margin: 0;
+        }
+
+        .text-display {
+            font-size: 2em;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            word-wrap: break-word;
+            letter-spacing: 0;
+            direction: rtl;
+            line-height: 2;
+        }
+
+        .word {
+            display: inline;
+        }
+
+        .char {
+            display: inline;
+            transition: color 0.2s;
+            margin: 0;
+        }
+
+        .char.space {
+            margin: 0 10px;
+        }
+
+        .char.correct {
+            color: #4CAF50;
+        }
+
+        .char.incorrect {
+            color: #f44336;
+        }
+
+        .char.current {
+            background-color: #ffeb3b;
+            border-radius: 3px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: #f5f5f5;
+            padding: 15px 30px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .stat-box h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .stat-box p {
+            color: #333;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 مدرب الكتابة على الكيبورد</h1>
+
+        <button class="start-btn" onclick="startTyping()">ابدأ التدريب</button>
+
+        <div class="typing-area" id="typingArea">
+            <div class="timer-container">
+                <h3>الوقت المتبقي</h3>
+                <p id="timerDisplay">20 ثانية</p>
+            </div>
+
+            <div class="text-display" id="textDisplay"></div>
+
+            <div class="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <h3>الحروف الصحيحة</h3>
+                    <p id="correctCount">0</p>
+                </div>
+                <div class="stat-box">
+                    <h3>الأخطاء</h3>
+                    <p id="errorCount">0</p>
+                </div>
+                <div class="stat-box">
+                    <h3>السرعة (حرف/دقيقة)</h3>
+                    <p id="speed">0</p>
+                </div>
+            </div>
+
+            <div class="message" id="message"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentText = '';
+        let currentIndex = 0;
+        let correctCount = 0;
+        let errorCount = 0;
+        let startTime = null;
+        let timer = null;
+        let timeLeft = 20;
+        const TIME_LIMIT = 20;
+
+        const practiceTexts = [
+             "انا احب تعلم الكتابة السريعة",
+    "اللغة العربية لغة جميلة",
+    "التدريب اليومي يطور المهارة",
+    "الكتابة تحتاج الى صبر",
+    "السرعة تتحسن مع الوقت",
+    "الدقة اهم من السرعة",
+    "العمل المستمر يحقق النجاح",
+    "كل يوم فرصة جديدة",
+    "العقل يتعلم بالممارسة",
+    "التكرار يساعد على الحفظ",
+    "الكمبيوتر اداة مهمة",
+    "الكيبورد يحتاج تدريب",
+    "الشاشة امامي واضحة",
+    "اصابعي تتحرك بسرعة",
+    "انا اركز على الحروف",
+    "لا انظر الى الكيبورد",
+    "التعلم يحتاج التزام",
+    "انا اطور نفسي يوميا",
+    "النجاح لا ياتي صدفة",
+    "الجهد يؤدي الى نتيجة",
+    "انا اجلس بوضعية صحيحة",
+    "الظهر مستقيم اثناء الكتابة",
+    "اليدين على الكيبورد",
+    "العين على الشاشة",
+    "العقل مركز تماما",
+    "التوتر يقلل السرعة",
+    "الهدوء يساعد على التركيز",
+    "انا اتحسن مع التدريب",
+    "كل محاولة افضل من السابقة",
+    "انا لا استسلم",
+    "الكتابة مهارة اساسية",
+    "الحاسوب جزء من حياتنا",
+    "التقنية تتطور بسرعة",
+    "التعلم الذاتي مهم",
+    "المعرفة قوة حقيقية",
+    "انا اطور مستواي",
+    "الوقت مهم جدا",
+    "تنظيم الوقت ضروري",
+    "كل دقيقة لها قيمة",
+    "الانجاز يحتاج صبر",
+    "انا اكتب بدون اخطاء",
+    "التصحيح جزء من التعلم",
+    "لا باس بالخطا",
+    "التحسن تدريجي",
+    "التركيز يزيد السرعة",
+    "السرعة تزيد الثقة",
+    "الثقة تساعد على النجاح",
+    "انا اثق بنفسي",
+    "التحدي ممتع",
+    "انا احب التحدي",
+    "العقل يتعود على النمط",
+    "الحروف العربية واضحة",
+    "الكلمات سهلة القراءة",
+    "الجمل قصيرة ومفيدة",
+    "التدريب يجعلني افضل",
+    "انا اطور مهارتي",
+    "الاستمرار مهم",
+    "لا اتوقف عن التعلم",
+    "الطموح لا حدود له",
+    "النجاح هدف واضح",
+    "انا اتمرن يوميا",
+    "الكتابة تصبح اسهل",
+    "اصابعي تحفظ المكان",
+    "السرعة تتحسن تلقائيا",
+    "انا استمتع بالتدريب",
+    "الراحة بعد الجهد جميلة",
+    "العمل بصمت افضل",
+    "النتائج تظهر مع الوقت",
+    "انا فخور بتقدمي",
+    "ساصل الى هدفي",
+    "انا اكتب بثبات",
+    "العين تتابع السطر",
+    "اليد تتحرك بسلاسة",
+    "العقل يركز بهدوء",
+    "كل حرف في مكانه",
+    "التمرين اليومي مفيد",
+    "الوقت يمر بسرعة",
+    "انا ملتزم بالتدريب",
+    "التحسن واضح اليوم",
+    "انا اواصل المحاولة",
+    "الكتابة دون توقف",
+    "التدفق مهم جدا",
+    "السرعة والدقة معا",
+    "انا اتحكم باصابعي",
+    "الحروف تتكرر كثيرا",
+    "التكرار يبني المهارة",
+    "انا اثبت مستواي",
+    "كل سطر تدريب",
+    "كل جملة فائدة",
+    "انا انتبه للاخطاء",
+    "التعلم يحتاج وقت",
+    "الصبر طريق النجاح",
+    "انا اطبق ما تعلمت",
+    "التحسن لا يحدث فجاة",
+    "انا استمر بالتمرين",
+    "الكتابة تصبح عادة",
+    "العقل يحفظ الحركات",
+    "اليد لا تتعب",
+    "التدريب ممتع",
+    "انا احب التطور",
+    "الحاسوب امامي",
+    "الكرسي مريح",
+    "الوضعية صحيحة",
+    "البيئة هادئة",
+    "التركيز عالي",
+    "انا جاهز للتدريب",
+    "ابدا بالكتابة الان",
+    "لا يوجد تردد",
+    "انا واثق",
+    "انا هادئ",
+    "التدريب يقوي المهارة",
+    "الكتابة تتحسن يوميا",
+    "انا اصل الى سرعة افضل",
+    "العقل يتكيف بسرعة",
+    "اليد تحفظ المسار",
+    "الحروف تتدفق",
+    "لا يوجد تشتت",
+    "الهدف واضح امامي",
+    "انا ملتزم بالهدف",
+    "النجاح قريب",
+    "انا اكرر التمرين",
+    "التحكم افضل",
+    "الكتابة اسلس",
+    "لا توتر ابدا",
+    "التنفس منتظم",
+    "الجلوس مريح",
+    "الشاشة واضحة",
+    "الضوء مناسب",
+    "التركيز مستمر",
+    "انا مستعد",
+    "التقدم ملحوظ",
+    "الاخطاء اقل",
+    "السرعة اعلى",
+    "الثقة اكبر",
+    "انا سعيد بالتقدم",
+    "التدريب يثمر",
+    "النتيجة واضحة",
+    "انا مستمر",
+    "لا توقف",
+    "لا تراجع",
+    "كل يوم تدريب",
+    "كل يوم تقدم",
+    "الكتابة افضل",
+    "السرعة اعلى",
+    "الدقة افضل",
+    "انا اركز",
+    "انا اتحكم",
+    "انا اتعلم",
+    "انا اطبق",
+    "انا انجح",
+    "الكتابة هواية مفيدة",
+    "التعلم عادة جميلة",
+    "العقل نشيط",
+    "اليد سريعة",
+    "التمرين بسيط",
+    "النتيجة ممتازة",
+    "انا راض",
+    "انا مستمر بالتعلم",
+    "التحسن مستمر",
+    "النجاح يتقدم",
+    "لا يوجد استعجال",
+    "كل شيء بوقته",
+    "التركيز اساس",
+    "التوازن مهم",
+    "الراحة ضرورية",
+    "انا اتحسن بثبات",
+    "التقدم ثابت",
+    "النتيجة مرضية",
+    "انا فخور",
+    "انا واثق",
+    "الطريق واضح",
+    "الهدف قريب",
+    "العمل مستمر",
+    "العزيمة قوية",
+    "الاصرار موجود",
+    "لا يوجد ياس",
+    "التحدي مستمر",
+    "الانجاز قادم",
+    "انا اتابع",
+    "انا اكمل",
+    "الكتابة اسهل الان",
+    "اليد تتحرك تلقائيا",
+    "العقل يوجه",
+    "الاصابع تنفذ",
+    "النتيجة ممتازة",
+    "انا وصلت لمستوى جيد",
+    "ساطور نفسي اكثر",
+    "التدريب لا يتوقف",
+    "النجاح مستمر",
+    "انا مستعد للقادم",
+    "كل تمرين يفيدني",
+    "كل جملة تدريب",
+    "كل دقيقة مهمة",
+    "الوقت يستثمر",
+    "الجهد لا يضيع",
+    "التحسن مضمون",
+    "الاستمرار سر النجاح",
+    "انا ملتزم بالتقدم",
+    "انا اطور مهارتي",
+    "ساصل لهدفي"
+    
+        ];
+
+        function startTyping() {
+            document.querySelector('.start-btn').style.display = 'none';
+            document.getElementById('typingArea').style.display = 'block';
+            loadNewText();
+        }
+
+        function loadNewText() {
+            const randomIndex = Math.floor(Math.random() * practiceTexts.length);
+            currentText = practiceTexts[randomIndex];
+            currentIndex = 0;
+
+            const display = document.getElementById('textDisplay');
+            display.innerHTML = '';
+
+            // تقسيم النص إلى كلمات
+            const words = currentText.split(' ');
+
+            words.forEach((word, wordIndex) => {
+                const wordSpan = document.createElement('span');
+                wordSpan.className = 'word';
+
+                for (let i = 0; i < word.length; i++) {
+                    const span = document.createElement('span');
+                    span.className = 'char';
+                    span.textContent = word[i];
+                    if (wordIndex === 0 && i === 0) {
+                        span.classList.add('current');
+                    }
+                    wordSpan.appendChild(span);
+                }
+
+                display.appendChild(wordSpan);
+
+                // إضافة مسافة بين الكلمات
+                if (wordIndex < words.length - 1) {
+                    const spaceSpan = document.createElement('span');
+                    spaceSpan.className = 'char space';
+                    spaceSpan.textContent = ' ';
+                    display.appendChild(spaceSpan);
+                }
+            });
+
+            updateStats();
+            document.getElementById('message').style.display = 'none';
+
+            // إعادة تعيين المؤقت
+            if (timer) {
+                clearInterval(timer);
+            }
+            timeLeft = TIME_LIMIT;
+            updateTimerDisplay();
+
+            // بدء المؤقت
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    resetCurrentText();
+                }
+            }, 1000);
+
+            if (!startTime) {
+                startTime = new Date();
+            }
+        }
+
+        function handleKeyPress(e) {
+            const char = e.key;
+            const chars = document.querySelectorAll('.char');
+
+            if (currentIndex < currentText.length) {
+                if (char === currentText[currentIndex]) {
+                    chars[currentIndex].classList.remove('current');
+                    chars[currentIndex].classList.add('correct');
+                    correctCount++;
+                    currentIndex++;
+
+                    if (currentIndex < currentText.length) {
+                        chars[currentIndex].classList.add('current');
+                    } else {
+                        // تم إكمال النص
+                        showSuccessMessage();
+                        setTimeout(loadNewText, 2000);
+                    }
+                } else {
+                    chars[currentIndex].classList.add('incorrect');
+                    errorCount++;
+                }
+
+                updateStats();
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('correctCount').textContent = correctCount;
+            document.getElementById('errorCount').textContent = errorCount;
+
+            if (startTime) {
+                const elapsed = (new Date() - startTime) / 1000 / 60; // بالدقائق
+                const speed = Math.round(correctCount / elapsed);
+                document.getElementById('speed').textContent = speed;
+            }
+
+            const progress = (currentIndex / currentText.length) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+
+        function showSuccessMessage() {
+            const message = document.getElementById('message');
+            message.textContent = '🎉 ممتاز! لقد أكملت هذا التمرين بنجاح!';
+            message.className = 'message success';
+        }
+
+        function updateTimerDisplay() {
+            const timerDisplay = document.getElementById('timerDisplay');
+            if (timerDisplay) {
+                timerDisplay.textContent = timeLeft + ' ثانية';
+
+                // تغيير لون المؤقت عند اقترابه من الانتهاء
+                if (timeLeft <= 5) {
+                    timerDisplay.style.color = '#f44336';
+                } else if (timeLeft <= 10) {
+                    timerDisplay.style.color = '#ff9800';
+                } else {
+                    timerDisplay.style.color = '#4CAF50';
+                }
+            }
+        }
+
+        function resetCurrentText() {
+            // إيقاف المؤقت
+            if (timer) {
+                clearInterval(timer);
+            }
+
+            // إعادة تعيين المؤشر
+            currentIndex = 0;
+
+            // إعادة تعيين ألوان الحروف
+            const chars = document.querySelectorAll('.char');
+            chars.forEach(char => {
+                char.classList.remove('correct', 'incorrect', 'current');
+            });
+
+            // تمييز الحرف الأول
+            if (chars.length > 0) {
+                chars[0].classList.add('current');
+            }
+
+            // إعادة تعيين المؤقت
+            timeLeft = TIME_LIMIT;
+            updateTimerDisplay();
+
+            // بدء المؤقت من جديد
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    resetCurrentText();
+                }
+            }, 1000);
+        }
+
+        // إضافة مستمع الأحداث للوحة المفاتيح
+        document.addEventListener('keydown', handleKeyPress);
+    </script>
+</body>
+</html>
